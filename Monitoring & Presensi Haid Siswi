@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SATASCare — Monitoring & Presensi Haid Siswi</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            roseSoft: {
+              50: '#fff5f7',
+              100: '#ffe4ea',
+              200: '#fecdd8',
+              300: '#fda4b9',
+              500: '#ec4899',
+              600: '#db2777',
+              700: '#be185d',
+            }
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Toast / Alert Banner -->
+  <div id="toastBox" class="fixed top-4 right-4 z-50 hidden max-w-sm rounded-xl border px-4 py-3 text-sm font-medium shadow-lg transition-all"></div>
+
+  <!-- Top Header -->
+  <header id="appHeader" class="hidden bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-roseSoft-100 text-roseSoft-600 flex items-center justify-center font-bold text-lg">
+          ♥
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">
+            SATASCare <span class="text-xs font-medium text-roseSoft-700 bg-roseSoft-50 border border-roseSoft-200 px-2 py-0.5 rounded-full ml-1">Presensi & Monitoring Haid Siswi</span>
+          </h1>
+          <p id="headerRoleInfo" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <div class="text-right hidden sm:block">
+          <span class="block text-[11px] uppercase tracking-wider text-slate-400">Tanggal Sistem Aktif</span>
+          <span id="headerActiveDate" class="text-xs font-semibold text-roseSoft-700 bg-roseSoft-50 border border-roseSoft-200 px-2.5 py-1 rounded-lg inline-block mt-0.5"></span>
+        </div>
+        <button
+          type="button"
+          onclick="logoutSession()"
+          class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition cursor-pointer"
+        >
+          Logout / Ganti Akun
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- ==================== HALAMAN LOGIN ==================== -->
+    <section id="loginView" class="max-w-2xl mx-auto">
+      <div class="text-center mb-6">
+        <span class="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-roseSoft-100 text-roseSoft-700 mb-2">
+          Sistem Presensi & Pemantauan Haid Siswi • SMAN 1 Tasikmalaya
+        </span>
+        <h2 class="text-2xl sm:text-3xl font-bold text-slate-900">SATASCare</h2>
+        <p class="text-sm text-slate-500 mt-1">Aplikasi pencatatan dan pemantauan presensi haid siswi. Silakan masuk sesuai peran Anda.</p>
+      </div>
+
+      <!-- Role Switcher Tabs -->
+      <div class="grid grid-cols-2 gap-2 bg-roseSoft-50 p-1.5 rounded-2xl border border-roseSoft-200 mb-6">
+        <button
+          id="tabLoginSiswa"
+          type="button"
+          onclick="switchLoginTab('siswa')"
+          class="py-2.5 px-4 rounded-xl text-sm font-semibold transition cursor-pointer bg-white text-roseSoft-700 shadow-sm"
+        >
+          Login Siswa
+        </button>
+        <button
+          id="tabLoginGuru"
+          type="button"
+          onclick="switchLoginTab('guru')"
+          class="py-2.5 px-4 rounded-xl text-sm font-semibold transition cursor-pointer text-slate-600 hover:text-slate-900"
+        >
+          Login Guru / Pengurus
+        </button>
+      </div>
+
+      <!-- Form Login Siswa -->
+      <div id="loginSiswaPanel" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8">
+        <div class="mb-5">
+          <h3 class="text-lg font-bold text-slate-900">Akses Khusus Siswi</h3>
+          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Masukkan identitas lengkap serta pilih jenjang dan rombongan kelas untuk mencatat status haid di SATASCare.</p>
+        </div>
+
+        <form id="formLoginSiswa" onsubmit="handleLoginSiswa(event)" class="space-y-4">
+          <div>
+            <label for="siswaNama" class="block text-sm font-medium text-slate-700 mb-1">Nama Lengkap</label>
+            <input
+              id="siswaNama"
+              type="text"
+              required
+              placeholder="Masukkan nama lengkap siswi"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:border-roseSoft-500 focus:ring-2 focus:ring-roseSoft-200"
+            />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="siswaJenjang" class="block text-sm font-medium text-slate-700 mb-1">Tingkat Kelas</label>
+              <select
+                id="siswaJenjang"
+                required
+                onchange="updateRombelOptions()"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:border-roseSoft-500 focus:ring-2 focus:ring-roseSoft-200"
+              >
+                <option value="" disabled selected>Pilih tingkat (X / XI / XII)</option>
+                <option value="X">Kelas X</option>
+                <option value="XI">Kelas XI</option>
+                <option value="XII">Kelas XII</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="siswaKelas" class="block text-sm font-medium text-slate-700 mb-1">Rombongan Kelas</label>
+              <select
+                id="siswaKelas"
+                required
+                disabled
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-slate-50 disabled:text-slate-400 focus:outline-none focus:border-roseSoft-500 focus:ring-2 focus:ring-roseSoft-200"
+              >
+                <option value="" disabled selected>Pilih tingkat kelas dulu</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label for="siswaNis" class="block text-sm font-medium text-slate-700 mb-1">NIS</label>
+            <input
+              id="siswaNis"
+              type="text"
+              required
+              placeholder="Nomor Induk Siswa"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:border-roseSoft-500 focus:ring-2 focus:ring-roseSoft-200"
+            />
+          </div>
+
+          <button
+            type="submit"
+            class="w-full mt-2 py-3 px-4 rounded-xl bg-roseSoft-600 hover:bg-roseSoft-700 text-white font-semibold text-sm shadow-sm transition cursor-pointer"
+          >
+            Masuk sebagai Siswa
+          </button>
+        </form>
+      </div>
+
+      <!-- Form Login Guru / Pengurus -->
+      <div id="loginGuruPanel" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8">
+        <div class="mb-5">
+          <h3 class="text-lg font-bold text-slate-900">Akses Khusus Guru / Pengurus</h3>
+          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Gunakan akun petugas lokal untuk memantau seluruh siswi, peringatan batas normal, dan simulasi tanggal.</p>
+          <div class="mt-3 rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-xs text-slate-600">
+            <span class="font-semibold text-slate-800">Akun Simulasi Default:</span> Username <code class="bg-white px-1.5 py-0.5 rounded border">admin</code> | Password <code class="bg-white px-1.5 py-0.5 rounded border">guru123</code> (dapat diubah di kode).
+          </div>
+        </div>
+
+        <form id="formLoginGuru" onsubmit="handleLoginGuru(event)" class="space-y-4">
+          <div>
+            <label for="guruUsername" class="block text-sm font-medium text-slate-700 mb-1">Username Petugas</label>
+            <input
+              id="guruUsername"
+              type="text"
+              required
+              placeholder="Masukkan username"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:border-roseSoft-500 focus:ring-2 focus:ring-roseSoft-200"
+            />
+          </div>
+
+          <div>
+            <label for="guruPassword" class="block text-sm font-medium text-slate-700 mb-1">Password</label>
+            <input
+              id="guruPassword"
+              type="password"
+              required
+              placeholder="Masukkan password"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:border-roseSoft-500 focus:ring-2 focus:ring-roseSoft-200"
+            />
+          </div>
+
+          <button
+            type="submit"
+            class="w-full mt-2 py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-semibold text-sm shadow-sm transition cursor-pointer"
+          >
+            Masuk ke Dashboard Admin
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ==================== TAMPILAN SISWA ==================== -->
+    <section id="siswaView" class="hidden space-y-6">
+      <!-- Identitas & Status Berjalan -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-5 border-b border-slate-100">
+          <div>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-roseSoft-100 text-roseSoft-700">
+              SATASCare • Mode Siswi Aktif
+            </span>
+            <h2 id="siswaProfilNama" class="text-xl sm:text-2xl font-bold text-slate-900 mt-2"></h2>
+            <p id="siswaProfilDetail" class="text-sm text-slate-500"></p>
+          </div>
+          <div class="bg-roseSoft-50 border border-roseSoft-200 rounded-2xl px-4 py-3 text-left md:text-right">
+            <span class="block text-xs text-roseSoft-700 font-medium">Tanggal Sistem Hari Ini</span>
+            <span id="siswaTanggalAktif" class="text-sm font-bold text-slate-900"></span>
+            <span class="block text-[11px] text-slate-500 mt-0.5">Tanggal mulai dikunci otomatis</span>
+          </div>
+        </div>
+
+        <!-- Status Haid Real-Time -->
+        <div class="mt-6 grid grid-cols-1 lg:grid-cols-3 gap-5 items-center">
+          <div id="statusHaidCard" class="lg:col-span-2 rounded-2xl border p-5 bg-slate-50 border-slate-200">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Status Presensi Haid Saat Ini</span>
+              <span id="siswaBadgeDurasi" class="hidden px-3 py-1 rounded-full text-xs font-bold"></span>
+            </div>
+            <p id="siswaStatusHeadline" class="text-lg sm:text-xl font-bold text-slate-900 mt-2"></p>
+            <p id="siswaStatusSubtext" class="text-sm text-slate-600 mt-1"></p>
+          </div>
+
+          <!-- Tombol Aksi Utama -->
+          <div class="flex flex-col gap-3">
+            <button
+              id="btnMulaiHaid"
+              type="button"
+              onclick="mulaiHaidHariIni()"
+              class="w-full py-3.5 px-4 rounded-xl bg-roseSoft-600 hover:bg-roseSoft-700 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white font-semibold text-sm shadow-sm transition cursor-pointer"
+            >
+              Mulai Haid Hari Ini
+            </button>
+
+            <button
+              id="btnKonfirmasiSuci"
+              type="button"
+              onclick="konfirmasiSudahSuci()"
+              class="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white font-semibold text-sm shadow-sm transition cursor-pointer"
+            >
+              Konfirmasi Sudah Suci
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Riwayat Siklus Pribadi -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h3 class="text-lg font-bold text-slate-900">Riwayat Siklus Pribadi</h3>
+            <p class="text-xs sm:text-sm text-slate-500">Daftar masa haid yang telah selesai dicatat.</p>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500 bg-slate-50">
+                <th class="py-3 px-4 rounded-tl-xl">#</th>
+                <th class="py-3 px-4">Tanggal Mulai</th>
+                <th class="py-3 px-4">Tanggal Selesai</th>
+                <th class="py-3 px-4 rounded-tr-xl">Total Durasi</th>
+              </tr>
+            </thead>
+            <tbody id="riwayatSiswaBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== DASHBOARD ADMIN (GURU / PENGURUS) ==================== -->
+    <section id="adminView" class="hidden space-y-6 pb-20">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-800 text-white">
+            SATASCare • Dashboard Guru / Pengurus
+          </span>
+          <h2 class="text-xl sm:text-2xl font-bold text-slate-900 mt-1.5">Monitoring Presensi Haid Siswi SMAN 1 Tasikmalaya</h2>
+        </div>
+        <div class="text-xs text-slate-500 bg-white border border-slate-200 rounded-xl px-3.5 py-2">
+          Batas Kuning: <strong class="text-amber-600">&gt; 7 hari</strong> • Batas Merah (Indikasi Istihadhah): <strong class="text-red-600">&gt; 15 hari</strong>
+        </div>
+      </div>
+
+      <!-- Ringkasan Statistik -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Sedang Haid Hari Ini</span>
+          <p id="statSedangHaid" class="text-3xl font-bold text-roseSoft-600 mt-1.5">0</p>
+          <p class="text-xs text-slate-500 mt-1">Siswi dengan siklus aktif</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Sudah Suci Hari Ini</span>
+          <p id="statSuciHariIni" class="text-3xl font-bold text-emerald-600 mt-1.5">0</p>
+          <p class="text-xs text-slate-500 mt-1">Dikonfirmasi selesai pada tanggal aktif</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Melewati Batas Normal</span>
+          <p id="statMelebihiBatas" class="text-3xl font-bold text-amber-600 mt-1.5">0</p>
+          <p class="text-xs text-slate-500 mt-1">Durasi berjalan &gt; 7 hari</p>
+        </div>
+      </div>
+
+      <!-- Kotak Notifikasi Khusus: Peringatan Batas Normal -->
+      <div class="bg-white rounded-2xl border border-amber-200 shadow-sm p-6">
+        <div class="flex items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+              <span>Peringatan Batas Normal</span>
+              <span id="badgeJumlahPeringatan" class="text-xs px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">0</span>
+            </h3>
+            <p class="text-xs sm:text-sm text-slate-500">Daftar siswi dengan durasi haid melampaui batas wajar (&gt; 7 hari peringatan kuning, &gt; 15 hari indikasi istihadhah merah).</p>
+          </div>
+        </div>
+
+        <div id="peringatanListContainer" class="space-y-3"></div>
+      </div>
+
+      <!-- Tabel Monitoring Seluruh Siswi -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+        <div class="mb-4">
+          <h3 class="text-lg font-bold text-slate-900">Tabel Monitoring Seluruh Siswi</h3>
+          <p class="text-xs sm:text-sm text-slate-500">Pantau durasi berjalan, status siklus, dan frekuensi pelaporan haid dalam 30 hari terakhir.</p>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500 bg-slate-50">
+                <th class="py-3 px-3 rounded-tl-xl">Nama</th>
+                <th class="py-3 px-3">Kelas</th>
+                <th class="py-3 px-3">NIS</th>
+                <th class="py-3 px-3">Tanggal Mulai</th>
+                <th class="py-3 px-3">Durasi Berjalan</th>
+                <th class="py-3 px-3">Status</th>
+                <th class="py-3 px-3 rounded-tr-xl">Frekuensi (30 Hari)</th>
+              </tr>
+            </thead>
+            <tbody id="adminMonitoringBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Fitur Simulasi Tanggal di Pojok Bawah Admin -->
+      <div class="fixed bottom-4 right-4 z-30 bg-white/95 backdrop-blur border border-slate-300 shadow-xl rounded-2xl p-3.5 max-w-xs">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Simulasi Tanggal</span>
+          <span id="simOffsetLabel" class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-roseSoft-50 text-roseSoft-700 border border-roseSoft-200">+0 hari</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onclick="majukanTanggalSimulasi(1)"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-roseSoft-600 hover:bg-roseSoft-700 text-white transition cursor-pointer"
+          >
+            +1 Hari
+          </button>
+          <button
+            type="button"
+            onclick="majukanTanggalSimulasi(8)"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 hover:bg-amber-600 text-white transition cursor-pointer"
+          >
+            +8 Hari
+          </button>
+          <button
+            type="button"
+            onclick="resetTanggalSimulasi()"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
+          >
+            Reset
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // ==================== KONFIGURASI & STORAGE ====================
+    const STORAGE_KEYS = {
+      SESSION: 'satascare_session_v1',
+      STUDENTS: 'satascare_students_v1',
+      SIM_OFFSET: 'satascare_sim_offset_v1'
+    };
+
+    // Akun simulasi Guru/Pengurus (bisa disesuaikan)
+    const GURU_CREDENTIALS = {
+      username: 'admin',
+      password: 'guru123'
+    };
+
+    // Pilihan kelas: X-1..X-12, XI-1..XI-12, XII-1..XII-12
+    const CLASS_LEVELS = ['X', 'XI', 'XII'];
+
+    function updateRombelOptions(selectedValue = '') {
+      const jenjangEl = document.getElementById('siswaJenjang');
+      const kelasEl = document.getElementById('siswaKelas');
+      const jenjang = jenjangEl.value;
+
+      if (!CLASS_LEVELS.includes(jenjang)) {
+        kelasEl.innerHTML = `<option value="" disabled selected>Pilih tingkat kelas dulu</option>`;
+        kelasEl.disabled = true;
+        kelasEl.className = 'w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-slate-50 disabled:text-slate-400 focus:outline-none focus:border-roseSoft-500 focus:ring-2 focus:ring-roseSoft-200';
+        return;
+      }
+
+      const options = [`<option value="" disabled ${!selectedValue ? 'selected' : ''}>Pilih kelas ${jenjang}-1 s.d. ${jenjang}-12</option>`];
+      for (let i = 1; i <= 12; i++) {
+        const kelasNama = `${jenjang}-${i}`;
+        const isSel = selectedValue === kelasNama ? 'selected' : '';
+        options.push(`<option value="${kelasNama}" ${isSel}>${kelasNama}</option>`);
+      }
+
+      kelasEl.innerHTML = options.join('');
+      kelasEl.disabled = false;
+      kelasEl.className = 'w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:border-roseSoft-500 focus:ring-2 focus:ring-roseSoft-200';
+    }
+
+    function getStudents() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.STUDENTS);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveStudents(students) {
+      localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(students));
+    }
+
+    function getSession() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.SESSION);
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function setSession(session) {
+      localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify(session));
+    }
+
+    function clearSession() {
+      localStorage.removeItem(STORAGE_KEYS.SESSION);
+    }
+
+    function getSimOffsetDays() {
+      const val = parseInt(localStorage.getItem(STORAGE_KEYS.SIM_OFFSET) || '0', 10);
+      return Number.isNaN(val) ? 0 : val;
+    }
+
+    function setSimOffsetDays(days) {
+      localStorage.setItem(STORAGE_KEYS.SIM_OFFSET, String(Math.max(0, days)));
+    }
+
+    // ==================== UTILITAS TANGGAL (YYYY-MM-DD LOKAL) ====================
+    function toYMD(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseYMD(ymdStr) {
+      const [y, m, d] = ymdStr.split('-').map(Number);
+      return new Date(y, m - 1, d, 0, 0, 0, 0);
+    }
+
+    function diffDaysYMD(startYmd, endYmd) {
+      const msPerDay = 86400000;
+      const start = parseYMD(startYmd).getTime();
+      const end = parseYMD(endYmd).getTime();
+      return Math.round((end - start) / msPerDay);
+    }
+
+    function getActiveSystemDateYMD() {
+      const now = new Date();
+      const base = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      base.setDate(base.getDate() + getSimOffsetDays());
+      return toYMD(base);
+    }
+
+    function formatTanggalIndo(ymdStr) {
+      if (!ymdStr) return '-';
+      const dt = parseYMD(ymdStr);
+      return dt.toLocaleDateString('id-ID', {
+        weekday: 'short',
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric'
+      });
+    }
+
+    function showToast(message, type = 'info') {
+      const box = document.getElementById('toastBox');
+      const styles = {
+        success: 'bg-emerald-50 border-emerald-300 text-emerald-800',
+        error: 'bg-red-50 border-red-300 text-red-800',
+        warning: 'bg-amber-50 border-amber-300 text-amber-800',
+        info: 'bg-roseSoft-50 border-roseSoft-300 text-roseSoft-800'
+      };
+      box.className = `fixed top-4 right-4 z-50 max-w-sm rounded-xl border px-4 py-3 text-sm font-medium shadow-lg transition-all ${styles[type] || styles.info}`;
+      box.textContent = message;
+      box.classList.remove('hidden');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => {
+        box.classList.add('hidden');
+      }, 3200);
+    }
+
+    // ==================== LOGIN & ISOLASI ROLE ====================
+    function switchLoginTab(mode) {
+      const tabSiswa = document.getElementById('tabLoginSiswa');
+      const tabGuru = document.getElementById('tabLoginGuru');
+      const panelSiswa = document.getElementById('loginSiswaPanel');
+      const panelGuru = document.getElementById('loginGuruPanel');
+
+      if (mode === 'siswa') {
+        tabSiswa.className = 'py-2.5 px-4 rounded-xl text-sm font-semibold transition cursor-pointer bg-white text-roseSoft-700 shadow-sm';
+        tabGuru.className = 'py-2.5 px-4 rounded-xl text-sm font-semibold transition cursor-pointer text-slate-600 hover:text-slate-900';
+        panelSiswa.classList.remove('hidden');
+        panelGuru.classList.add('hidden');
+      } else {
+        tabGuru.className = 'py-2.5 px-4 rounded-xl text-sm font-semibold transition cursor-pointer bg-white text-slate-900 shadow-sm';
+        tabSiswa.className = 'py-2.5 px-4 rounded-xl text-sm font-semibold transition cursor-pointer text-slate-600 hover:text-slate-900';
+        panelGuru.classList.remove('hidden');
+        panelSiswa.classList.add('hidden');
+      }
+    }
+
+    function handleLoginSiswa(e) {
+      e.preventDefault();
+      const nama = document.getElementById('siswaNama').value.trim();
+      const jenjang = document.getElementById('siswaJenjang').value;
+      const kelas = document.getElementById('siswaKelas').value;
+      const nis = document.getElementById('siswaNis').value.trim();
+
+      if (!nama || !jenjang || !kelas || !nis) {
+        showToast('Lengkapi Nama Lengkap, Tingkat Kelas, Rombongan Kelas, dan NIS.', 'error');
+        return;
+      }
+
+      const students = getStudents();
+      let existing = students.find((s) => s.nis.toLowerCase() === nis.toLowerCase());
+      if (!existing) {
+        existing = {
+          nis,
+          nama,
+          kelas,
+          activeCycle: null,
+          history: [],
+          confirmedAlertLevel: 0
+        };
+        students.push(existing);
+        saveStudents(students);
+      } else {
+        existing.nama = nama;
+        existing.kelas = kelas;
+        saveStudents(students);
+      }
+
+      setSession({
+        role: 'siswa',
+        nis: existing.nis
+      });
+
+      document.getElementById('formLoginSiswa').reset();
+      updateRombelOptions();
+      showToast(`Selamat datang di SATASCare, ${existing.nama}`, 'success');
+      renderApp();
+    }
+
+    function handleLoginGuru(e) {
+      e.preventDefault();
+      const username = document.getElementById('guruUsername').value.trim();
+      const password = document.getElementById('guruPassword').value;
+
+      if (username === GURU_CREDENTIALS.username && password === GURU_CREDENTIALS.password) {
+        setSession({
+          role: 'guru',
+          username
+        });
+        document.getElementById('formLoginGuru').reset();
+        showToast('Berhasil masuk ke SATASCare sebagai Guru / Pengurus.', 'success');
+        renderApp();
+      } else {
+        showToast('Username atau password petugas tidak sesuai.', 'error');
+      }
+    }
+
+    function logoutSession() {
+      clearSession();
+      showToast('Anda telah keluar dari sesi SATASCare.', 'info');
+      renderApp();
+    }
+
+    // ==================== AKSI SISWA (TERKUNCI ROLE 'siswa') ====================
+    function mulaiHaidHariIni() {
+      const session = getSession();
+      if (!session || session.role !== 'siswa') {
+        showToast('Akses ditolak: fitur khusus role Siswa.', 'error');
+        return;
+      }
+
+      const students = getStudents();
+      const idx = students.findIndex((s) => s.nis === session.nis);
+      if (idx === -1) return;
+
+      const student = students[idx];
+      if (student.activeCycle) {
+        showToast('Siklus haid Anda sedang berjalan.', 'warning');
+        return;
+      }
+
+      const todayYmd = getActiveSystemDateYMD();
+      student.activeCycle = {
+        startDate: todayYmd
+      };
+      student.confirmedAlertLevel = 0;
+
+      students[idx] = student;
+      saveStudents(students);
+      showToast(`Mulai haid tercatat pada ${formatTanggalIndo(todayYmd)}.`, 'success');
+      renderSiswaView(student);
+    }
+
+    function konfirmasiSudahSuci() {
+      const session = getSession();
+      if (!session || session.role !== 'siswa') {
+        showToast('Akses ditolak: fitur khusus role Siswa.', 'error');
+        return;
+      }
+
+      const students = getStudents();
+      const idx = students.findIndex((s) => s.nis === session.nis);
+      if (idx === -1) return;
+
+      const student = students[idx];
+      if (!student.activeCycle) {
+        showToast('Tidak ada siklus haid yang sedang aktif.', 'warning');
+        return;
+      }
+
+      const endYmd = getActiveSystemDateYMD();
+      const rawDiff = diffDaysYMD(student.activeCycle.startDate, endYmd);
+      const durationDays = Math.max(1, rawDiff + 1);
+
+      student.history.unshift({
+        startDate: student.activeCycle.startDate,
+        endDate: endYmd,
+        durationDays,
+        completedOn: endYmd
+      });
+      student.activeCycle = null;
+      student.confirmedAlertLevel = 0;
+
+      students[idx] = student;
+      saveStudents(students);
+      showToast(`Alhamdulillah, status suci tercatat (${durationDays} hari).`, 'success');
+      renderSiswaView(student);
+    }
+
+    // ==================== AKSI ADMIN (TERKUNCI ROLE 'guru') ====================
+    function getDurasiBerjalan(student, activeDateYmd) {
+      if (!student.activeCycle) return 0;
+      return Math.max(1, diffDaysYMD(student.activeCycle.startDate, activeDateYmd) + 1);
+    }
+
+    function getStatusInfo(durasi) {
+      if (durasi > 15) {
+        return {
+          label: 'Melebihi Batas 15 Hari',
+          alertLevel: 2,
+          badgeClass: 'bg-red-100 text-red-800 border border-red-200'
+        };
+      }
+      if (durasi > 7) {
+        return {
+          label: 'Perlu Perhatian',
+          alertLevel: 1,
+          badgeClass: 'bg-amber-100 text-amber-800 border border-amber-200'
+        };
+      }
+      return {
+        label: 'Normal',
+        alertLevel: 0,
+        badgeClass: 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+      };
+    }
+
+    function getFrekuensi30Hari(student, activeDateYmd) {
+      let count = 0;
+      if (student.activeCycle) {
+        const d = diffDaysYMD(student.activeCycle.startDate, activeDateYmd);
+        if (d >= 0 && d <= 30) count += 1;
+      }
+      if (Array.isArray(student.history)) {
+        student.history.forEach((h) => {
+          const d = diffDaysYMD(h.startDate, activeDateYmd);
+          if (d >= 0 && d <= 30) count += 1;
+        });
+      }
+      return count;
+    }
+
+    function tandaiSudahDikonfirmasi(nis, level) {
+      const session = getSession();
+      if (!session || session.role !== 'guru') {
+        showToast('Akses ditolak: fitur khusus Guru / Pengurus.', 'error');
+        return;
+      }
+
+      const students = getStudents();
+      const idx = students.findIndex((s) => s.nis === nis);
+      if (idx === -1) return;
+
+      students[idx].confirmedAlertLevel = level;
+      saveStudents(students);
+      showToast(`Status pembinaan/konfirmasi untuk ${students[idx].nama} diperbarui.`, 'success');
+      renderAdminView();
+    }
+
+    function majukanTanggalSimulasi(days) {
+      const session = getSession();
+      if (!session || session.role !== 'guru') {
+        showToast('Akses ditolak: simulasi tanggal khusus Guru / Pengurus.', 'error');
+        return;
+      }
+      setSimOffsetDays(getSimOffsetDays() + days);
+      showToast(`Tanggal simulasi dimajukan +${days} hari.`, 'info');
+      renderApp();
+    }
+
+    function resetTanggalSimulasi() {
+      const session = getSession();
+      if (!session || session.role !== 'guru') {
+        showToast('Akses ditolak: simulasi tanggal khusus Guru / Pengurus.', 'error');
+        return;
+      }
+      setSimOffsetDays(0);
+      showToast('Tanggal simulasi dikembalikan ke hari ini.', 'info');
+      renderApp();
+    }
+
+    // ==================== RENDER VIEWS ====================
+    function renderApp() {
+      const session = getSession();
+      const activeDateYmd = getActiveSystemDateYMD();
+      const simOffset = getSimOffsetDays();
+
+      const header = document.getElementById('appHeader');
+      const loginView = document.getElementById('loginView');
+      const siswaView = document.getElementById('siswaView');
+      const adminView = document.getElementById('adminView');
+
+      loginView.classList.add('hidden');
+      siswaView.classList.add('hidden');
+      adminView.classList.add('hidden');
+
+      if (!session) {
+        header.classList.add('hidden');
+        loginView.classList.remove('hidden');
+        return;
+      }
+
+      header.classList.remove('hidden');
+      const formattedDate = `${formatTanggalIndo(activeDateYmd)}${simOffset > 0 ? ` (+${simOffset}h)` : ''}`;
+      document.getElementById('headerActiveDate').textContent = formattedDate;
+
+      if (session.role === 'siswa') {
+        const students = getStudents();
+        const student = students.find((s) => s.nis === session.nis);
+        if (!student) {
+          clearSession();
+          renderApp();
+          return;
+        }
+        document.getElementById('headerRoleInfo').textContent = `Login sebagai Siswa • ${student.nama}`;
+        siswaView.classList.remove('hidden');
+        renderSiswaView(student);
+      } else if (session.role === 'guru') {
+        document.getElementById('headerRoleInfo').textContent = `Login sebagai Guru / Pengurus (${session.username})`;
+        adminView.classList.remove('hidden');
+        renderAdminView();
+      } else {
+        clearSession();
+        renderApp();
+      }
+    }
+
+    function renderSiswaView(student) {
+      const activeDateYmd = getActiveSystemDateYMD();
+      document.getElementById('siswaProfilNama').textContent = student.nama;
+      document.getElementById('siswaProfilDetail').textContent = `Kelas: ${student.kelas} • NIS: ${student.nis}`;
+      document.getElementById('siswaTanggalAktif').textContent = formatTanggalIndo(activeDateYmd);
+
+      const btnMulai = document.getElementById('btnMulaiHaid');
+      const btnSuci = document.getElementById('btnKonfirmasiSuci');
+      const statusCard = document.getElementById('statusHaidCard');
+      const badgeDurasi = document.getElementById('siswaBadgeDurasi');
+      const headline = document.getElementById('siswaStatusHeadline');
+      const subtext = document.getElementById('siswaStatusSubtext');
+
+      if (student.activeCycle) {
+        const durasi = getDurasiBerjalan(student, activeDateYmd);
+        const info = getStatusInfo(durasi);
+
+        btnMulai.disabled = true;
+        btnSuci.disabled = false;
+
+        statusCard.className = 'lg:col-span-2 rounded-2xl border p-5 bg-roseSoft-50 border-roseSoft-200';
+        badgeDurasi.className = `px-3 py-1 rounded-full text-xs font-bold ${info.badgeClass}`;
+        badgeDurasi.textContent = info.label;
+        badgeDurasi.classList.remove('hidden');
+
+        headline.textContent = `Sedang Haid — Hari ke-${durasi}`;
+        subtext.textContent = `Dimulai pada ${formatTanggalIndo(student.activeCycle.startDate)} (terkunci otomatis). Klik "Konfirmasi Sudah Suci" saat masa haid berakhir.`;
+      } else {
+        btnMulai.disabled = false;
+        btnSuci.disabled = true;
+
+        statusCard.className = 'lg:col-span-2 rounded-2xl border p-5 bg-slate-50 border-slate-200';
+        badgeDurasi.classList.add('hidden');
+
+        headline.textContent = 'Tidak Sedang Haid / Status Suci';
+        subtext.textContent = `Tekan "Mulai Haid Hari Ini" untuk mencatat awal siklus pada ${formatTanggalIndo(activeDateYmd)}.`;
+      }
+
+      const tbody = document.getElementById('riwayatSiswaBody');
+      if (!student.history || student.history.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="4" class="py-8 px-4 text-center text-slate-400 text-sm">
+              Belum ada riwayat siklus haid yang tercatat.
+            </td>
+          </tr>
+        `;
+      } else {
+        tbody.innerHTML = student.history
+          .map(
+            (item, i) => `
+          <tr class="hover:bg-slate-50/80">
+            <td class="py-3 px-4 font-medium text-slate-500">${i + 1}</td>
+            <td class="py-3 px-4 text-slate-800">${formatTanggalIndo(item.startDate)}</td>
+            <td class="py-3 px-4 text-slate-800">${formatTanggalIndo(item.endDate)}</td>
+            <td class="py-3 px-4 font-semibold text-roseSoft-700">${item.durationDays} hari</td>
+          </tr>
+        `
+          )
+          .join('');
+      }
+    }
+
+    function renderAdminView() {
+      const students = getStudents();
+      const activeDateYmd = getActiveSystemDateYMD();
+      const simOffset = getSimOffsetDays();
+      document.getElementById('simOffsetLabel').textContent = `+${simOffset} hari`;
+
+      let sedangHaidCount = 0;
+      let suciHariIniCount = 0;
+      let melebihiBatasCount = 0;
+      const peringatanItems = [];
+
+      students.forEach((s) => {
+        if (s.activeCycle) {
+          sedangHaidCount += 1;
+          const durasi = getDurasiBerjalan(s, activeDateYmd);
+          const status = getStatusInfo(durasi);
+          if (durasi > 7) {
+            melebihiBatasCount += 1;
+            peringatanItems.push({
+              student: s,
+              durasi,
+              status
+            });
+          }
+        }
+        if (Array.isArray(s.history)) {
+          const selesaiHariIni = s.history.some((h) => h.completedOn === activeDateYmd || h.endDate === activeDateYmd);
+          if (selesaiHariIni) suciHariIniCount += 1;
+        }
+      });
+
+      document.getElementById('statSedangHaid').textContent = sedangHaidCount;
+      document.getElementById('statSuciHariIni').textContent = suciHariIniCount;
+      document.getElementById('statMelebihiBatas').textContent = melebihiBatasCount;
+      document.getElementById('badgeJumlahPeringatan').textContent = peringatanItems.length;
+
+      const alertContainer = document.getElementById('peringatanListContainer');
+      if (peringatanItems.length === 0) {
+        alertContainer.innerHTML = `
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-4 text-sm text-slate-500 text-center">
+            Tidak ada siswi yang melewati batas normal (&gt; 7 hari) pada tanggal sistem aktif.
+          </div>
+        `;
+      } else {
+        alertContainer.innerHTML = peringatanItems
+          .map(({ student, durasi, status }) => {
+            const isMerah = status.alertLevel === 2;
+            const alreadyConfirmed = (student.confirmedAlertLevel || 0) >= status.alertLevel;
+            const cardStyle = isMerah
+              ? 'bg-red-50/70 border-red-200 text-red-950'
+              : 'bg-amber-50/70 border-amber-200 text-amber-950';
+            const tagStyle = isMerah
+              ? 'bg-red-100 text-red-800 border-red-200'
+              : 'bg-amber-100 text-amber-800 border-amber-200';
+            const ketBatas = isMerah
+              ? 'Batas Maksimal (> 15 Hari — Indikasi Istihadhah)'
+              : 'Peringatan Batas Kuning (> 7 Hari)';
+
+            return `
+              <div class="rounded-xl border p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 ${cardStyle}">
+                <div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="font-bold text-sm sm:text-base">${escapeHtml(student.nama)}</span>
+                    <span class="text-xs px-2 py-0.5 rounded-md bg-white/80 border border-slate-200 text-slate-700">${escapeHtml(student.kelas)} • NIS ${escapeHtml(student.nis)}</span>
+                    <span class="text-xs px-2.5 py-0.5 rounded-full font-semibold border ${tagStyle}">Hari ke-${durasi}</span>
+                  </div>
+                  <p class="text-xs mt-1 opacity-90">${ketBatas} • Mulai ${formatTanggalIndo(student.activeCycle.startDate)}</p>
+                </div>
+
+                <div class="shrink-0">
+                  ${
+                    alreadyConfirmed
+                      ? `<span class="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">✓ Sudah Dikonfirmasi / Dibina</span>`
+                      : `<button
+                          type="button"
+                          onclick="tandaiSudahDikonfirmasi('${escapeAttr(student.nis)}', ${status.alertLevel})"
+                          class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white hover:bg-slate-50 text-slate-900 border border-slate-300 shadow-xs transition cursor-pointer"
+                        >
+                          Tandai Sudah Dikonfirmasi/Dibina
+                        </button>`
+                  }
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      const tbody = document.getElementById('adminMonitoringBody');
+      if (students.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" class="py-10 px-4 text-center text-slate-400 text-sm">
+              Belum ada data siswi. Silakan login sebagai Siswa untuk mulai mencatat data atau gunakan simulasi tanggal.
+            </td>
+          </tr>
+        `;
+      } else {
+        tbody.innerHTML = students
+          .map((s) => {
+            const freq30 = getFrekuensi30Hari(s, activeDateYmd);
+            let tglMulaiText = '-';
+            let durasiText = '-';
+            let statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">Suci / Belum Aktif</span>`;
+
+            if (s.activeCycle) {
+              const durasi = getDurasiBerjalan(s, activeDateYmd);
+              const info = getStatusInfo(durasi);
+              tglMulaiText = formatTanggalIndo(s.activeCycle.startDate);
+              durasiText = `Hari ke-${durasi}`;
+              statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-semibold ${info.badgeClass}">${info.label}</span>`;
+            }
+
+            const freqWarning = freq30 >= 2
+              ? `<span class="ml-1.5 inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold bg-roseSoft-100 text-roseSoft-700">Berulang</span>`
+              : '';
+
+            return `
+              <tr class="hover:bg-slate-50/80">
+                <td class="py-3 px-3 font-semibold text-slate-900">${escapeHtml(s.nama)}</td>
+                <td class="py-3 px-3 text-slate-600">${escapeHtml(s.kelas)}</td>
+                <td class="py-3 px-3 text-slate-600">${escapeHtml(s.nis)}</td>
+                <td class="py-3 px-3 text-slate-700">${tglMulaiText}</td>
+                <td class="py-3 px-3 font-semibold text-slate-800">${durasiText}</td>
+                <td class="py-3 px-3">${statusBadge}</td>
+                <td class="py-3 px-3 text-slate-700">${freq30}x dalam 30 hari${freqWarning}</td>
+              </tr>
+            `;
+          })
+          .join('');
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function escapeAttr(str) {
+      return String(str).replace(/'/g, "\\'");
+    }
+
+    // Inisialisasi awal
+    updateRombelOptions();
+    renderApp();
+  </script>
+</body>
+</html>
